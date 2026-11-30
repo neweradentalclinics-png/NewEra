@@ -218,6 +218,9 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lang', 'theme']);
       allow update: if isDoctor() && id == myStaffId()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['svc', 'svcAt', 'lang', 'theme']);
+      // السكرتارية/التمريض يعدّلوا مواعيد (ورديات) الدكاترة بس — من غير أي بيانات تانية
+      allow update: if isOffice() && resource.data.role == 'doctor'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['shifts', 'schedule', 'shiftsBy', 'shiftsAt']);
       allow create: if isAdmin() && (request.resource.data.role != 'superadmin' || isSuper());
       allow update: if isSuper() || (isAdmin() && resource.data.role != 'superadmin' && request.resource.data.role != 'superadmin');
       allow delete: if isAdmin() && resource.data.role != 'superadmin';
