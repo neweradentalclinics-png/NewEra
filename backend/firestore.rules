@@ -45,6 +45,14 @@ service cloud.firestore {
     function brRW() { return brOk(resource.data) && brOk(request.resource.data); }
 
     // ===== الإعدادات: القراءة للكل (قوالب + إعدادات الموقع) والكتابة للأدمن =====
+    // عدّاد أرقام الملفات لكل فرع (المريض الجديد بياخد الرقم اللي بعد آخر ملف)
+    match /counters/{b} {
+      allow read: if isClinicUser();
+      allow create: if isSuper();
+      allow update: if isSuper() || isOffice() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last', 'updatedAt'])
+        && request.resource.data.last > resource.data.last && request.resource.data.last <= resource.data.last + 100000;
+      allow delete: if isSuper();
+    }
     match /settings/{doc} {
       // inv_ai فيه رابط سكريبت جوجل الداخلي: للموظفين بس (الباقي إعدادات عامة للموقع)
       allow read: if doc != 'inv_ai' || isStaff() || isKeeper();
