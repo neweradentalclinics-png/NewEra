@@ -45,6 +45,10 @@ service cloud.firestore {
     function brRW() { return brOk(resource.data) && brOk(request.resource.data); }
 
     // ===== الإعدادات: القراءة للكل (قوالب + إعدادات الموقع) والكتابة للأدمن =====
+    // نسخة احتياطية قبل استيراد الداتا القديمة (عشان التراجع) — السوبر أدمن بس
+    match /import_backup/{doc} {
+      allow read, write: if isSuper();
+    }
     // عدّاد أرقام الملفات لكل فرع (المريض الجديد بياخد الرقم اللي بعد آخر ملف)
     match /counters/{b} {
       allow read: if isClinicUser();
