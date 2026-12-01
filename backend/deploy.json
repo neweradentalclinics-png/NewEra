@@ -1,6 +1,6 @@
 {
   "firestore": 10,
   "storage": 3,
-  "script": 10,
+  "script": 11,
   "indexes": 1
 }
