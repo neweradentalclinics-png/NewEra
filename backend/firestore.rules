@@ -461,7 +461,8 @@ service cloud.firestore {
       allow read, delete: if isAdmin() || (isDoctor() && resource.data.doctorId == myStaffId());
       allow create: if isAdmin() || (isDoctor() && request.resource.data.doctorId == myStaffId());
     }
-    match /inv_invoices/{id} { allow read: if isStock(); allow write: if canStock(); }
+    // v4.39: السكرتارية تسجّل فاتورة الشراء من النواقص (إنشاء بس)
+    match /inv_invoices/{id} { allow read, create: if isStock(); allow update, delete: if canStock(); }
     match /dues/{id} {
       allow read: if isOffice() && brR();
       allow create: if isOffice() && brW();
