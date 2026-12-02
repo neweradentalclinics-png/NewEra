@@ -333,7 +333,8 @@ service cloud.firestore {
       allow create: if isOffice() && brW() && request.resource.data.recordedById == myStaffId() && request.resource.data.amount is number && request.resource.data.amount > 0;
       allow update: if isAdmin() || (isOffice() && brRW() && recentDay(resource.data.date) && resource.data.get('legacy', false) != true
         && request.resource.data.amount is number && request.resource.data.amount > 0
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['amount', 'method', 'note', 'void', 'voidAt', 'voidBy', 'editedBy', 'editedAt']));
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['amount', 'method', 'note', 'date', 'void', 'voidAt', 'voidBy', 'editedBy', 'editedAt'])
+        && recentDay(request.resource.data.date));
       allow delete: if isAdmin();
     }
     match /pt_installments/{id} {
@@ -378,7 +379,8 @@ service cloud.firestore {
       allow create: if isOffice() && brW() && request.resource.data.amount is number;
       allow update: if isAdmin() || (isOffice() && brRW() && recentDay(resource.data.date)
         && request.resource.data.amount is number && request.resource.data.amount > 0
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['amount', 'method', 'desc', 'party', 'editedBy', 'editedAt']));
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['amount', 'method', 'desc', 'party', 'date', 'editedBy', 'editedAt'])
+        && recentDay(request.resource.data.date));
       allow delete: if isAdmin();
     }
     match /cash_moves/{id} {
