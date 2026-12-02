@@ -350,8 +350,18 @@ service cloud.firestore {
       allow read: if key.size() >= 30;
       allow write: if isOffice() && key.size() >= 30 && get(/databases/$(database)/documents/fin_link/main).data.key == key;
     }
+    // v4.28: تصنيفات مصروفات فلوسي — فلوسي بيبعتها بالمفتاح، والسيستم بيقراها عشان المصروف يتسجل بنفس التصنيف
+    match /fin_feed/{key}/cats/{id} {
+      allow read: if isOffice();
+      allow write: if key.size() >= 30 && get(/databases/$(database)/documents/fin_link/main).data.key == key;
+    }
+    // v4.28: نسبة الدكتور من غير المرتب — عشان السكرتيرة تحسب نصيب الدكتور في قفل اليوم. الأدمن بس اللي بيكتبها
+    match /doc_share/{id} {
+      allow read: if isOffice();
+      allow write: if isAdmin();
+    }
     match /expenses/{id} {
-      allow read: if isOffice() && brR();
+      allow read: if (isOffice() && brR()) || (isDoctor() && resource.data.doctorId == myStaffId());
       allow create: if isOffice() && brW() && request.resource.data.amount is number;
       allow update, delete: if isAdmin();
     }
