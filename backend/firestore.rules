@@ -323,10 +323,18 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
     // الدفعات: المكتب يسجّل (باسمه) ويشوف فرعه، الدكتور يشوف دفعات مرضاه، والتعديل/الإلغاء للإدارة بس
+    // v4.36: السكرتارية تعدّل اللي اتسجل النهارده أو امبارح بس (تاريخ السجل + 3 أيام بتوقيت UTC = آخر امبارح بتوقيت مصر بهامش ساعتين)
+    function recentDay(s) {
+      return s is string && s.size() == 10
+        && request.time < timestamp.date(int(s.split('-')[0]), int(s.split('-')[1]), int(s.split('-')[2])) + duration.value(3, 'd');
+    }
     match /pt_payments/{id} {
       allow read: if (isOffice() && brR()) || (isDoctor() && resource.data.doctorId == myStaffId());
       allow create: if isOffice() && brW() && request.resource.data.recordedById == myStaffId() && request.resource.data.amount is number && request.resource.data.amount > 0;
-      allow update, delete: if isAdmin();
+      allow update: if isAdmin() || (isOffice() && brRW() && recentDay(resource.data.date) && resource.data.get('legacy', false) != true
+        && request.resource.data.amount is number && request.resource.data.amount > 0
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['amount', 'method', 'note', 'void', 'voidAt', 'voidBy', 'editedBy', 'editedAt']));
+      allow delete: if isAdmin();
     }
     match /pt_installments/{id} {
       allow read: if isOffice() && brR();
@@ -368,7 +376,10 @@ service cloud.firestore {
     match /expenses/{id} {
       allow read: if (isOffice() && brR()) || (isDoctor() && resource.data.doctorId == myStaffId());
       allow create: if isOffice() && brW() && request.resource.data.amount is number;
-      allow update, delete: if isAdmin();
+      allow update: if isAdmin() || (isOffice() && brRW() && recentDay(resource.data.date)
+        && request.resource.data.amount is number && request.resource.data.amount > 0
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['amount', 'method', 'desc', 'party', 'editedBy', 'editedAt']));
+      allow delete: if isAdmin();
     }
     match /cash_moves/{id} {
       allow read: if isOffice() && brR();
