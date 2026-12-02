@@ -334,6 +334,22 @@ service cloud.firestore {
       allow update: if isOffice() && brRW();
       allow delete: if isAdmin();
     }
+    // قفل الحساب اليومي لكل فرع (مراجعة آخر اليوم)
+    match /day_closes/{id} {
+      allow read: if isOffice() && brR();
+      allow create: if isOffice() && brW() && request.resource.data.closedById == myStaffId();
+      allow update: if isOffice() && brRW() && request.resource.data.closedById == myStaffId();
+      allow delete: if isAdmin();
+    }
+    // الربط ببرنامج "فلوسي": المفتاح السري (للمكتب بس) + الملخص اليومي اللي بيتقرا بالمفتاح
+    match /fin_link/{doc} {
+      allow read: if isOffice();
+      allow write: if isSuper();
+    }
+    match /fin_feed/{key}/items/{id} {
+      allow read: if key.size() >= 30;
+      allow write: if isOffice() && key.size() >= 30 && get(/databases/$(database)/documents/fin_link/main).data.key == key;
+    }
     match /expenses/{id} {
       allow read: if isOffice() && brR();
       allow create: if isOffice() && brW() && request.resource.data.amount is number;
