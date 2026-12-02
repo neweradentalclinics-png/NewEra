@@ -342,6 +342,11 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
     // الربط ببرنامج "فلوسي": المفتاح السري (للمكتب بس) + الملخص اليومي اللي بيتقرا بالمفتاح
+    // طرق الدفع = حسابات فلوسي (نسخة بيقراها كل موظفين السيستم، والمكتب بيحدّثها من اللي فلوسي بعته)
+    match /pay_methods/{doc} {
+      allow read: if isStaff();
+      allow write: if isOffice();
+    }
     match /fin_link/{doc} {
       allow read: if isOffice();
       allow write: if isSuper();
