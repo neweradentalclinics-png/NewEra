@@ -386,6 +386,10 @@ service cloud.firestore {
         && recentDay(request.resource.data.date));
       allow delete: if isAdmin();
     }
+    // v4.53: كروت استرجاع الإيراد اللي المكتب شالها من القايمة (وتقدر ترجّعها)
+    match /rr_hidden/{id} {
+      allow read, write: if isOffice();
+    }
     match /cash_moves/{id} {
       allow read: if isOffice() && brR();
       allow create: if isOffice() && brW() && request.resource.data.recordedById == myStaffId();
