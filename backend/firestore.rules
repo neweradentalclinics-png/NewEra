@@ -335,7 +335,7 @@ service cloud.firestore {
         && (request.resource.data.amount > 0 || (request.resource.data.amount < 0 && request.resource.data.get('refund', false) == true));
       allow update: if isAdmin() || (isOffice() && brRW() && recentDay(resource.data.date) && resource.data.get('legacy', false) != true
         && request.resource.data.amount is number && request.resource.data.amount != 0 && (request.resource.data.amount > 0) == (resource.data.amount > 0)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['amount', 'method', 'note', 'date', 'void', 'voidAt', 'voidBy', 'editedBy', 'editedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['amount', 'method', 'note', 'date', 'void', 'voidAt', 'voidBy', 'editedBy', 'editedAt', 'doctorId', 'patientId', 'patientName', 'phone', 'movedFrom', 'movedAt', 'movedBy'])
         && recentDay(request.resource.data.date));
       allow delete: if isAdmin();
     }
@@ -349,7 +349,8 @@ service cloud.firestore {
     match /day_closes/{id} {
       allow read: if isOffice() && brR();
       allow create: if isOffice() && brW() && request.resource.data.closedById == myStaffId();
-      allow update: if isOffice() && brRW() && request.resource.data.closedById == myStaffId();
+      // v4.45: الإدارة بتراجع القفل (reviewed) من غير ما تغيّر مين قفله
+      allow update: if isOffice() && brRW() && (request.resource.data.closedById == myStaffId() || (isAdmin() && request.resource.data.closedById == resource.data.closedById));
       allow delete: if isAdmin();
     }
     // الربط ببرنامج "فلوسي": المفتاح السري (للمكتب بس) + الملخص اليومي اللي بيتقرا بالمفتاح
