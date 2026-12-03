@@ -335,7 +335,7 @@ service cloud.firestore {
         && (request.resource.data.amount > 0 || (request.resource.data.amount < 0 && request.resource.data.get('refund', false) == true));
       allow update: if isAdmin() || (isOffice() && brRW() && recentDay(resource.data.date) && resource.data.get('legacy', false) != true
         && request.resource.data.amount is number && request.resource.data.amount != 0 && (request.resource.data.amount > 0) == (resource.data.amount > 0)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['amount', 'method', 'note', 'date', 'void', 'voidAt', 'voidBy', 'editedBy', 'editedAt', 'doctorId', 'patientId', 'patientName', 'phone', 'movedFrom', 'movedAt', 'movedBy'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['amount', 'method', 'note', 'date', 'void', 'voidAt', 'voidBy', 'editedBy', 'editedAt', 'doctorId', 'patientId', 'patientName', 'phone', 'movedFrom', 'movedAt', 'movedBy', 'chargeId', 'desc'])
         && recentDay(request.resource.data.date));
       allow delete: if isAdmin();
     }
