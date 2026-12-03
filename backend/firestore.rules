@@ -425,7 +425,7 @@ service cloud.firestore {
     }
     match /shortages/{id}   { allow read, write: if isStock(); }
     // المستهلكات: السكرتارية تشوف وتسجّل بس — التعديل والمسح للأدمن
-    match /consumables/{id} { allow read, create: if isStock(); allow update, delete: if isAdmin(); }
+    match /consumables/{id} { allow read, create: if isStock(); allow update: if canStock(); allow delete: if isAdmin(); }
     // تاريخ طلب النواقص (آخر مرة كل صنف اتطلب)
     match /shortage_hist/{id} { allow read, write: if isStock(); }
     // المخزن والجرد
