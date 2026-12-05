@@ -387,6 +387,10 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
     // v4.53: كروت استرجاع الإيراد اللي المكتب شالها من القايمة (وتقدر ترجّعها)
+    // v4.86: المصاريف الثابتة (إيجار، كهرباء…) — للإدارة بس
+    match /fixed_costs/{id} {
+      allow read, write: if isAdmin();
+    }
     match /rr_hidden/{id} {
       allow read, write: if isOffice();
     }
