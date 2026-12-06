@@ -388,6 +388,22 @@ service cloud.firestore {
     }
     // v4.53: كروت استرجاع الإيراد اللي المكتب شالها من القايمة (وتقدر ترجّعها)
     // v4.86: المصاريف الثابتة (إيجار، كهرباء…) — للإدارة بس
+    // الحضور والانصراف: كل موظف يسجل لنفسه بس، والوقت لازم وقت السيرفر، ومحدش يعدّل تسجيل. الإدارة تشوف الكل، والسوبر أدمن بس يمسح
+    match /attendance/{id} {
+      allow read: if isAdmin() || (isStaffUser() && resource.data.staffId == myStaffId());
+      allow create: if isClinicUser() && request.resource.data.staffId == myStaffId()
+        && request.resource.data.at == request.time
+        && request.resource.data.type in ['in', 'out']
+        && request.resource.data.get('thumb', '').size() < 40000
+        && brW();
+      allow delete: if isSuper();
+    }
+    match /att_photos/{id} {
+      allow read: if isAdmin() || (isStaffUser() && resource.data.staffId == myStaffId());
+      allow create: if isClinicUser() && request.resource.data.staffId == myStaffId() && request.resource.data.photo.size() < 300000
+        && existsAfter(/databases/$(database)/documents/attendance/$(id));
+      allow delete: if isSuper();
+    }
     match /fixed_costs/{id} {
       allow read, write: if isAdmin();
     }
