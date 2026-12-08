@@ -497,6 +497,8 @@ service cloud.firestore {
       allow delete: if isOffice() && brR();
     }
     match /lab_costs/{id}   { allow read, write: if isSuper(); }
+    // دفعات المعامل (حسابات المعامل في الفواتير والمستحقات) — السوبر أدمن بس زي أسعار المعامل
+    match /lab_pays/{id}    { allow read, write: if isSuper(); }
     // سجل الإشعارات اليومية (عشان ملخص الصبح يتبعت مرة واحدة بس)
     match /tg_log/{id}      { allow read, create: if isOffice(); }
 
