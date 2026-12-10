@@ -252,7 +252,9 @@ service cloud.firestore {
 
     // ----- المرضى: المكتب كله، والطبيب يشوف حالاته بس -----
     match /patients/{id} {
-      allow read, write: if isOffice();
+      // v4.113: حذف ملف المريض للإدارة بس — السكرتارية تقرا وتضيف وتعدّل بس
+      allow read, create, update: if isOffice();
+      allow delete: if isAdmin();
       allow read: if isDoctor() && (resource.data.doctorId == myStaffId() || myStaffId() in resource.data.get('doctorIds', []) || emergencyOk(id));
 
       // ===== السجل الطبي (v4.6): التاريخ المرضي، رسم الأسنان، الزيارات، الخطط، الموافقات، الملفات =====
