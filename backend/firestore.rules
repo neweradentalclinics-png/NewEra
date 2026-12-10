@@ -33,7 +33,6 @@ service cloud.firestore {
     function isAdmin()  { return isOwner() || (isStaffUser() && (staffRole() == 'admin' || staffRole() == 'superadmin')); }
     function isSuper()  { return isOwner() || (isStaffUser() && staffRole() == 'superadmin'); }
 
-    function appDoc(id) { return /databases/$(database)/documents/appointments/$(id); }
 
     // ===== قفل الفروع (v4.6): موظف الفرع (employee) يشوف ويكتب في فروعه بس =====
     // الفروع متسجلة في staff_auth.brs (الأدمن بس يقدر يعدّلها). لو فاضية = مش مقفول (زي الأول).
@@ -71,25 +70,25 @@ service cloud.firestore {
     }
 
     // ===== بيانات حجز المريض (صفحة الحجز + الموقع) =====
-    function validOnline(d) {
-      // attrib = مصدر الحجز (حملة ميتا/جوجل/الموقع/واتساب) — اختياري
-      return (!('attrib' in d) || (d.attrib is map && d.attrib.size() <= 14))
-        && d.patientName is string && d.patientName.size() > 0 && d.patientName.size() <= 100
-        && d.phone is string && d.phone.size() > 0 && d.phone.size() <= 30
-        && d.branchId is string && d.branchId.size() > 0 && d.branchId.size() <= 40
-        && d.doctorId is string && d.doctorId.size() > 0 && d.doctorId.size() <= 40
-        && d.doctorName is string && d.doctorName.size() <= 100
-        && d['service'] is string && d['service'].size() <= 200
-        && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && d.time is string && d.time.matches('^[0-9]{1,2}:[0-9]{2}$')
-        && (!('serviceIds' in d) || (d.serviceIds is list && d.serviceIds.size() <= 20))
-        && (!('estimate' in d) || (d.estimate is string && d.estimate.size() <= 80))
-        && (!('extra' in d) || (d.extra is map && d.extra.size() <= 20))
-        && (!('needsSchedule' in d) || d.needsSchedule is bool);
-    }
 
     // ----- الحجوزات -----
     match /appointments/{id} {
+      function validOnline(d) {
+        // attrib = مصدر الحجز (حملة ميتا/جوجل/الموقع/واتساب) — اختياري
+        return (!('attrib' in d) || (d.attrib is map && d.attrib.size() <= 14))
+          && d.patientName is string && d.patientName.size() > 0 && d.patientName.size() <= 100
+          && d.phone is string && d.phone.size() > 0 && d.phone.size() <= 30
+          && d.branchId is string && d.branchId.size() > 0 && d.branchId.size() <= 40
+          && d.doctorId is string && d.doctorId.size() > 0 && d.doctorId.size() <= 40
+          && d.doctorName is string && d.doctorName.size() <= 100
+          && d['service'] is string && d['service'].size() <= 200
+          && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && d.time is string && d.time.matches('^[0-9]{1,2}:[0-9]{2}$')
+          && (!('serviceIds' in d) || (d.serviceIds is list && d.serviceIds.size() <= 20))
+          && (!('estimate' in d) || (d.estimate is string && d.estimate.size() <= 80))
+          && (!('extra' in d) || (d.extra is map && d.extra.size() <= 20))
+          && (!('needsSchedule' in d) || d.needsSchedule is bool);
+      }
       // المكتب: كل الحجوزات (موظف الفرع: حجوزات فروعه بس)
       allow read: if isOffice() && brR();
       allow create: if isOffice() && brW();
@@ -134,6 +133,7 @@ service cloud.firestore {
 
     // ----- كود الحجز -> رقم الحجز -----
     match /online_bookings/{code} {
+      function appDoc(id) { return /databases/$(database)/documents/appointments/$(id); }
       allow get: if true;
       allow list, update: if isStaff();
       // لازم الكود يطابق حجز حقيقي بنفس الكود (مفيش أكواد وهمية)
@@ -148,6 +148,7 @@ service cloud.firestore {
 
     // ----- الأوقات المحجوزة (بدون أي بيانات مرضى) -----
     match /booked_slots/{slot} {
+      function appDoc(id) { return /databases/$(database)/documents/appointments/$(id); }
       allow read: if true;
       // المريض يحجز وقت بس لو فيه حجز حقيقي بنفس الفرع/الدكتور/اليوم/الساعة في نفس العملية
       allow create: if isStaff()
@@ -252,6 +253,18 @@ service cloud.firestore {
 
     // ----- المرضى: المكتب كله، والطبيب يشوف حالاته بس -----
     match /patients/{id} {
+      function patientDoc(id) { return get(/databases/$(database)/documents/patients/$(id)).data; }
+      function emergencyOk(id) {
+        return exists(/databases/$(database)/documents/patients/$(id)/emergency/$(request.auth.uid)) && get(/databases/$(database)/documents/patients/$(id)/emergency/$(request.auth.uid)).data.until > request.time;
+      }
+      function medDoc(id) {
+        return isAdmin() || (isDoctor() && (patientDoc(id).get('doctorId', '') == myStaffId() || myStaffId() in patientDoc(id).get('doctorIds', []) || emergencyOk(id)));
+      }
+      function visitToday(id) {
+        return isOffice() && patientDoc(id).get('visit', null) != null
+          && patientDoc(id).visit.from <= request.time.toMillis() && request.time.toMillis() < patientDoc(id).visit.to
+          && brOk({ 'branchId': patientDoc(id).visit.get('branchId', '') });
+      }
       // v4.113: حذف ملف المريض للإدارة بس — السكرتارية تقرا وتضيف وتعدّل بس
       allow read, create, update: if isOffice();
       allow delete: if isAdmin();
@@ -275,24 +288,12 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/alerts/$(request.resource.data.alertId)).data.staffId == myStaffId();
       }
     }
-    function emergencyOk(id) {
-      return exists(/databases/$(database)/documents/patients/$(id)/emergency/$(request.auth.uid)) && get(/databases/$(database)/documents/patients/$(id)/emergency/$(request.auth.uid)).data.until > request.time;
-    }
     // متابعة بعد العلاج: الاستقبال بيكلّم المريض، والدكتور بيشوف بتاعه
     match /aftercare/{id} {
       allow read: if isOffice() || (isDoctor() && resource.data.doctorId == myStaffId());
       allow create: if isStaff();
       allow update: if isOffice();
       allow delete: if isAdmin();
-    }
-    function patientDoc(id) { return get(/databases/$(database)/documents/patients/$(id)).data; }
-    function medDoc(id) {
-      return isAdmin() || (isDoctor() && (patientDoc(id).get('doctorId', '') == myStaffId() || myStaffId() in patientDoc(id).get('doctorIds', []) || emergencyOk(id)));
-    }
-    function visitToday(id) {
-      return isOffice() && patientDoc(id).get('visit', null) != null
-        && patientDoc(id).visit.from <= request.time.toMillis() && request.time.toMillis() < patientDoc(id).visit.to
-        && brOk({ 'branchId': patientDoc(id).visit.get('branchId', '') });
     }
     // تنبيهات الأمان للإدارة (وصول طارئ لملف مريض)
     match /alerts/{id} {
@@ -326,11 +327,11 @@ service cloud.firestore {
     }
     // الدفعات: المكتب يسجّل (باسمه) ويشوف فرعه، الدكتور يشوف دفعات مرضاه، والتعديل/الإلغاء للإدارة بس
     // v4.36: السكرتارية تعدّل اللي اتسجل النهارده أو امبارح بس (تاريخ السجل + 3 أيام بتوقيت UTC = آخر امبارح بتوقيت مصر بهامش ساعتين)
-    function recentDay(s) {
-      return s is string && s.size() == 10
-        && request.time < timestamp.date(int(s.split('-')[0]), int(s.split('-')[1]), int(s.split('-')[2])) + duration.value(3, 'd');
-    }
     match /pt_payments/{id} {
+      function recentDay(s) {
+        return s is string && s.size() == 10
+          && request.time < timestamp.date(int(s.split('-')[0]), int(s.split('-')[1]), int(s.split('-')[2])) + duration.value(3, 'd');
+      }
       allow read: if (isOffice() && brR()) || (isDoctor() && resource.data.doctorId == myStaffId());
       // v4.43: المرتجع = دفعة بالسالب ومعاها refund: true
       allow create: if isOffice() && brW() && request.resource.data.recordedById == myStaffId() && request.resource.data.amount is number
@@ -380,6 +381,10 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
     match /expenses/{id} {
+      function recentDay(s) {
+        return s is string && s.size() == 10
+          && request.time < timestamp.date(int(s.split('-')[0]), int(s.split('-')[1]), int(s.split('-')[2])) + duration.value(3, 'd');
+      }
       allow read: if (isOffice() && brR()) || (isDoctor() && resource.data.doctorId == myStaffId());
       allow create: if isOffice() && brW() && request.resource.data.amount is number;
       allow update: if isAdmin() || (isOffice() && brRW() && recentDay(resource.data.date)
