@@ -111,12 +111,14 @@ service cloud.firestore {
         && request.resource.data.status == 'unconfirmed'
         && request.resource.data.bookingCode is string
         && request.resource.data.bookingCode.matches('^[A-Z0-9]{5,12}$')
+        && request.resource.data.phone.matches('^(01[0125][0-9]{8}|[+][0-9]{9,15})$')
         && validOnline(request.resource.data);
       // المريض يعدّل حجزه، أو يلغيه (الحالة بتبقى "كنسل" بس — مش بيقدر يغيّرها لحاجة تانية، ولا يعدّل حجز ملغي)
       allow update: if resource.data.source == 'online'
         && resource.data.status != 'canceled'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['patientName','phone','branchId','doctorId','doctorName','service','serviceIds','estimate','extra','needsSchedule','date','time','status','canceledAt','canceledBy','rescheduledAt','rescheduledBy','prevDate','prevTime','prevDoctorId','prevDoctorName'])
         && (request.resource.data.status == resource.data.status || request.resource.data.status == 'canceled')
+        && (request.resource.data.phone == resource.data.phone || request.resource.data.phone.matches('^(01[0125][0-9]{8}|[+][0-9]{9,15})$'))
         && validOnline(request.resource.data);
       allow delete: if resource.data.source == 'online';
     }
