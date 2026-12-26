@@ -268,7 +268,11 @@ service cloud.firestore {
           && brOk({ 'branchId': patientDoc(id).visit.get('branchId', '') });
       }
       // v4.113: حذف ملف المريض للإدارة بس — السكرتارية تقرا وتضيف وتعدّل بس
-      allow read, create, update: if isOffice();
+      allow read, update: if isOffice();
+      // v4.175: ملف جديد لازم يتعمل مع مفتاحه (رقم+اسم) في نفس العملية — كده مستحيل يتكرر من أي جهاز أو أي طريقة
+      allow create: if isOffice() && (request.resource.data.get('pkey', '') != ''
+        ? getAfter(/databases/$(database)/documents/patient_keys/$(request.resource.data.pkey)).data.patientId == id
+        : (request.resource.data.get('phone', '') is string && request.resource.data.get('phone', '').size() < 9));
       allow delete: if isAdmin();
       allow read: if isDoctor() && (resource.data.doctorId == myStaffId() || myStaffId() in resource.data.get('doctorIds', []) || emergencyOk(id));
 
@@ -289,6 +293,18 @@ service cloud.firestore {
           && request.resource.data.alertId is string
           && getAfter(/databases/$(database)/documents/alerts/$(request.resource.data.alertId)).data.staffId == myStaffId();
       }
+    }
+    // v4.175: مفتاح عدم التكرار لكل ملف مريض (رقم الموبايل + الاسم) — مفتاح واحد بس لكل ملف حي
+    match /patient_keys/{k} {
+      function pAfter(pid) { return getAfter(/databases/$(database)/documents/patients/$(pid)); }
+      allow read: if isOffice();
+      allow create: if isOffice() && request.resource.data.patientId is string && pAfter(request.resource.data.patientId).data.get('pkey', '') == k;
+      allow update: if isOffice() && request.resource.data.patientId is string && pAfter(request.resource.data.patientId).data.get('pkey', '') == k
+        && (resource.data.patientId == request.resource.data.patientId
+          || !exists(/databases/$(database)/documents/patients/$(resource.data.patientId))
+          || get(/databases/$(database)/documents/patients/$(resource.data.patientId)).data.get('pkey', '') != k);
+      allow delete: if isOffice() && (!existsAfter(/databases/$(database)/documents/patients/$(resource.data.patientId))
+        || getAfter(/databases/$(database)/documents/patients/$(resource.data.patientId)).data.get('pkey', '') != k);
     }
     // متابعة بعد العلاج: الاستقبال بيكلّم المريض، والدكتور بيشوف بتاعه
     match /aftercare/{id} {
