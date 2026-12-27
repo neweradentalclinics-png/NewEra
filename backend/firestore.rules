@@ -294,6 +294,8 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/alerts/$(request.resource.data.alertId)).data.staffId == myStaffId();
       }
     }
+    // v4.178: مفتاح عدم تكرار المريض في سجل المتابعات (متابعة مفتوحة واحدة لكل رقم+اسم)
+    match /fu_keys/{k} { allow read, write: if isOffice(); }
     // v4.175: مفتاح عدم التكرار لكل ملف مريض (رقم الموبايل + الاسم) — مفتاح واحد بس لكل ملف حي
     match /patient_keys/{k} {
       function pAfter(pid) { return getAfter(/databases/$(database)/documents/patients/$(pid)); }
